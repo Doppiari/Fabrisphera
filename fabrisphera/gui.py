@@ -4,26 +4,60 @@
 import sqlite3
 import subprocess
 import tkinter as tk
+from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 from tkinter import filedialog, messagebox, ttk
 
 
+BACKGROUND = "#12151b"
+SURFACE = "#1a2028"
+CONTROL = "#202630"
+EDGE = "#536071"
+INK = "#e3e5e9"
+FOCUS = "#c6b7d9"
+
+
 def launch(engine):
     root = tk.Tk()
     root.title("Fabrisphera by Doppiari")
+    artwork = Path(__file__).with_name("assets") / "fabrisphera-48.png"
+    icon = tk.PhotoImage(file=artwork)
+    root.iconphoto(True, icon)
     root.geometry("1000x660")
     root.minsize(630, 400)
     style = ttk.Style(root)
     style.theme_use("clam")
-    style.configure("Heading.TLabel", font=("TkDefaultFont", 20, "bold"), padding=(0, 0, 0, 14))
+    root.configure(background=BACKGROUND)
+    style.configure("TFrame", background=BACKGROUND)
+    style.configure("TLabel", background=BACKGROUND, foreground=INK)
+    style.configure("Heading.TLabel", font=("TkDefaultFont", 20, "bold"))
+    style.configure("Tagline.TLabel", foreground=FOCUS)
+    style.configure("TButton", background=CONTROL, foreground=INK,
+                    bordercolor=EDGE, focuscolor=FOCUS, padding=(12, 7))
+    style.map("TButton", background=[("pressed", "#302b40"), ("active", "#323947")],
+              bordercolor=[("focus", FOCUS)])
+    style.configure("TCombobox", background=CONTROL, foreground=INK,
+                    fieldbackground=SURFACE, arrowcolor=INK, bordercolor=EDGE, padding=6)
+    style.map("TCombobox", fieldbackground=[("readonly", SURFACE)],
+              foreground=[("readonly", INK)], bordercolor=[("focus", FOCUS)])
+    root.option_add("*TCombobox*Listbox.background", SURFACE)
+    root.option_add("*TCombobox*Listbox.foreground", INK)
+    root.option_add("*TCombobox*Listbox.selectBackground", "#302b40")
+    root.option_add("*TCombobox*Listbox.selectForeground", INK)
     surface = ttk.Frame(root, padding=20)
     surface.pack(fill="both", expand=True)
-    ttk.Label(surface, text="Fabrisphera", style="Heading.TLabel").pack(anchor="w")
+    heading = ttk.Frame(surface)
+    heading.pack(fill="x", pady=(0, 10))
+    ttk.Label(heading, image=icon).pack(side="left", padx=(0, 12))
+    ttk.Label(heading, text="Fabrisphera by Doppiari", style="Heading.TLabel").pack(anchor="w")
+    ttk.Label(heading, text="Forge of possibilities.", style="Tagline.TLabel").pack(anchor="w", pady=(3, 0))
     toolbar = ttk.Frame(surface)
     toolbar.pack(fill="x", pady=(0, 10))
     chooser = ttk.Combobox(toolbar, state="readonly", width=33)
-    chooser.pack(side="left")
+    chooser.pack(anchor="w", fill="x", pady=(0, 8))
+    actions = ttk.Frame(toolbar)
+    actions.pack(fill="x")
     messages = Queue()
     selected, rendered = [], []
     busy = False
@@ -62,12 +96,15 @@ def launch(engine):
 
         Thread(target=execute).start()
 
-    ttk.Button(toolbar, text="Import worktree", command=import_project).pack(side="left", padx=8)
-    ttk.Button(toolbar, text="Verify evidence", command=lambda: run("verify-evidence")).pack(side="left")
-    ttk.Button(toolbar, text="Agent navigation", command=lambda: run("agent-navigation")).pack(side="left", padx=8)
+    ttk.Button(actions, text="Import worktree", command=import_project).pack(side="left", padx=(0, 8))
+    ttk.Button(actions, text="Verify evidence", command=lambda: run("verify-evidence")).pack(side="left")
+    ttk.Button(actions, text="Agent navigation", command=lambda: run("agent-navigation")).pack(side="left", padx=8)
     outcome = ttk.Label(surface, text="Local execution")
     outcome.pack(anchor="w")
-    events = tk.Text(surface, wrap="word", font="TkFixedFont", state="disabled", padx=12, pady=10)
+    events = tk.Text(surface, wrap="word", font="TkFixedFont", state="disabled",
+                     background=SURFACE, foreground=INK, relief="flat",
+                     highlightbackground=EDGE, highlightcolor=FOCUS, highlightthickness=1,
+                     selectbackground="#302b40", selectforeground=INK, padx=14, pady=12)
     events.pack(fill="both", expand=True, pady=(8, 0))
 
     def poll():

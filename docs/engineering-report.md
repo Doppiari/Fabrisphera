@@ -26,6 +26,10 @@ machine-specific paths outside product history.
 5. Add authenticated worker capabilities, then guest and remote execution. Ship only after
    privilege separation, cancellation and credential-boundary tests pass.
 6. Qualify reproducible desktop distribution and self-hosted engineering.
+   Include the owner-approved mechanical sphere, accessible shared design
+   tokens, verified real-event UI captures and application/release artwork.
+   The native application uses its bundled exports from Doppiari's brand
+   manifest. The architecture and execution views stay backed by local evidence.
 
 ## Licensing and publication boundary
 
