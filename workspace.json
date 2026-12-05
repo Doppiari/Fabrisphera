@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "Fabrisphera by Doppiari",
+  "repositories": {"fabrisphera": {"checkout": ".", "entry": "AGENTS.md", "docs": []}},
+  "routes": {
+    "engine": {
+      "summary": "Change the local task engine and its shared interfaces",
+      "inputs": ["fabrisphera:AGENTS.md"],
+      "sources": ["fabrisphera:fabrisphera/engine.py", "fabrisphera:fabrisphera/gui.py"],
+      "contracts": ["fabrisphera:docs/architecture.md"],
+      "checks": ["fabrisphera:tests/test_engine.py"],
+      "gates": [],
+      "evidence": []
+    },
+    "context": {
+      "summary": "Change the workspace graph, references or impact analysis",
+      "inputs": ["fabrisphera:workspace.json"],
+      "sources": ["fabrisphera:fabrisphera/context.py", "fabrisphera:fabrisphera/references.py", "fabrisphera:fabrisphera/viewer.py"],
+      "contracts": ["fabrisphera:docs/architecture.md"],
+      "checks": ["fabrisphera:tests/test_context.py"],
+      "gates": [],
+      "evidence": []
+    }
+  },
+  "interfaces": []
+}
