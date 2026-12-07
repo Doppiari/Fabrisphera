@@ -11,8 +11,16 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .context import safe_file
+
 # Explicit actions only. Imported files and provider responses cannot add commands.
 EVIDENCE_CHECK = "scripts/verify_repo.py"
+CONTEXT_RUNNER = """
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+from fabrisphera.context import main
+raise SystemExit(main())
+"""
 AGENT_PROMPT = (
     "Run a read-only engineering navigation check. Read README.md and DEVELOPMENT.md if present. "
     "Report the purpose of this repository, what owns release evidence, and which local test "
@@ -100,7 +108,9 @@ class Engine:
                     count += 1
             return count
 
-    def execute(self, project, action, timeout=90):
+    def execute(self, project, action, timeout=90, *, catalog=None):
+        if catalog is not None and action != "verify-context":
+            raise ValueError("A catalog is only used for the context check")
         self.recover()
         with self.database() as db:
             row = db.execute("SELECT root FROM projects WHERE id=?", (project,)).fetchone()
@@ -112,6 +122,11 @@ class Engine:
                 if not script.is_file() or script.resolve() != script:
                     raise ValueError("This action requires a regular scripts/verify_repo.py in the imported tree")
                 command = [sys.executable, "-B", EVIDENCE_CHECK]
+            elif action == "verify-context":
+                source = safe_file(root, catalog if catalog is not None else "workspace.json")
+                package = Path(__file__).resolve().parents[1]
+                command = [sys.executable, "-I", "-B", "-c", CONTEXT_RUNNER, str(package),
+                           "--catalog", str(source), "--base", str(root), "check", "--all-entries"]
             elif action == "agent-navigation":
                 command = ["codex", "exec", "--ephemeral", "--ignore-user-config",
                            "--sandbox", "read-only", "--json", AGENT_PROMPT]

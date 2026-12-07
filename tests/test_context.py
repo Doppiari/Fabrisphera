@@ -86,6 +86,42 @@ class EngineeringContext(unittest.TestCase):
             outcome = run(*args, "snapshot", expected=1)
             self.assertNotIn("draft.txt", outcome.stderr)
 
+    def test_components_in_one_worktree_keep_separate_state_and_paths(self):
+        with fixture() as (root, args):
+            bootstrap = root / "bootstrap"
+            bootstrap.mkdir()
+            entry = bootstrap / "DEVELOPMENT.md"
+            entry.write_text("[Platform development](../DEVELOPMENT.md)\n")
+            (bootstrap / "README.md").write_text("[Development](DEVELOPMENT.md)\n")
+            (root / "DEVELOPMENT.md").write_text("[Bootstrap](bootstrap/DEVELOPMENT.md)\n")
+            catalog = Path(args[1])
+            data = json.loads(catalog.read_text())
+            data["repositories"]["bootstrap"] = {
+                "checkout": "bootstrap", "entry": "DEVELOPMENT.md", "docs": [],
+            }
+            data["routes"]["release"]["sources"].append("bootstrap:DEVELOPMENT.md")
+            catalog.write_text(json.dumps(data))
+            git(root, "add", ".")
+            git(root, "commit", "-m", "Add bootstrap component")
+            run(*args, "check", "--all-entries")
+            run(*args, "--only", "bootstrap", "check")
+            index = json.loads(run(*args, "map").stdout)
+            references = {node["id"] for node in index["nodes"]}
+            self.assertIn("bootstrap:DEVELOPMENT.md", references)
+            self.assertNotIn("platform:bootstrap/DEVELOPMENT.md", references)
+            self.assertNotIn("bootstrap:docs/engineering/audit.md", references)
+            first = json.loads(run(*args, "snapshot").stdout)["repositories"]
+            entry.write_text("# Revised bootstrap\n")
+            second = json.loads(run(*args, "snapshot").stdout)["repositories"]
+            self.assertEqual(second["platform"], first["platform"])
+            self.assertNotEqual(second["bootstrap"], first["bootstrap"])
+            self.assertEqual(second["bootstrap"]["head"], second["platform"]["head"])
+            self.assertTrue(second["bootstrap"]["dirty"])
+            self.assertFalse(second["platform"]["dirty"])
+            (bootstrap / "scratch.txt").write_text("untracked draft")
+            run(*args, "--only", "bootstrap", "snapshot", expected=1)
+            run(*args, "--only", "platform", "snapshot")
+
     def test_reference_refuses_escapes_missing_files_and_symlinks(self):
         # J. Test both a false Markdown link and references to existing outside files.
         with fixture() as (root, args):

@@ -79,13 +79,22 @@ def git(root, *args, missing_head=False):
 
 
 class Workspace:
-    def __init__(self, roots):
-        self.roots = roots
+    def __init__(self, roots, only=None):
+        require(len(set(roots.values())) == len(roots), "components share the same directory")
+        self.declared_roots = roots
+        self.roots = {only: roots[only]} if only else roots
         self.inventory = {}
-        for repo, root in roots.items():
+        self.pathspecs = {}
+        self.worktrees = {}
+        for repo, root in self.roots.items():
             top = Path(git(root, "rev-parse", "--show-toplevel").decode().strip()).resolve()
-            require(top == root, f"{repo} must point to a Git worktree root")
-            entries = git(root, "ls-files", "-z", "--stage").decode("utf-8", "surrogateescape")
+            require(root.is_relative_to(top), f"{repo} must be inside a Git worktree")
+            self.worktrees[repo] = top
+            excluded = sorted(other.relative_to(top).as_posix() for other in roots.values()
+                              if other != root and other.is_relative_to(root))
+            paths = (".", *(f":(top,exclude,literal){path}" for path in excluded))
+            self.pathspecs[repo] = paths
+            entries = git(root, "ls-files", "-z", "--stage", "--", *paths).decode("utf-8", "surrogateescape")
             indexed = {}
             for entry in filter(None, entries.split("\0")):
                 metadata, path = entry.split("\t", 1)
@@ -93,7 +102,6 @@ class Workspace:
                 require(stage == "0", f"unmerged path in {repo}: {path!r}")
                 indexed[path] = mode
             self.inventory[repo] = indexed
-        require(len(set(roots.values())) == len(roots), "repositories share a worktree")
 
     def file(self, ref):
         repo, path = ref_parts(ref)
@@ -102,11 +110,27 @@ class Workspace:
                 f"expected indexed regular file {ref}")
         return safe_file(self.roots[repo], path)
 
+    def check_link(self, repo, source, target):
+        require(not target.startswith("/"), f"absolute link {target!r}")
+        top = self.worktrees[repo]
+        prefix = self.roots[repo].relative_to(top).as_posix()
+        local = relative(posixpath.normpath(posixpath.join(prefix, posixpath.dirname(source), target)))
+        destination = top / local
+        owners = [(name, root) for name, root in self.declared_roots.items()
+                  if root.is_relative_to(top) and destination.is_relative_to(root)]
+        require(owners, f"link outside configured components {target!r}")
+        owner, root = max(owners, key=lambda item: len(item[1].parts))
+        if owner not in self.roots:
+            return False
+        self.file(f"{owner}:{destination.relative_to(root).as_posix()}")
+        return True
+
     def state(self):
         result = {}
         for repo, root in self.roots.items():
             # Include tracked edits and the presence of untracked work without exporting names.
-            status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=normal")
+            status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=normal",
+                         "--", *self.pathspecs[repo])
             result[repo] = {"head": git(root, "rev-parse", "--verify", "--quiet", "HEAD", missing_head=True).decode().strip(),
                             "dirty": bool(status)}
         return result
@@ -115,11 +139,12 @@ class Workspace:
         result = self.state()
         for repo, root in self.roots.items():
             require(result[repo]["head"], f"{repo} has no commit to snapshot")
-            require(not git(root, "ls-files", "-z", "--others", "--exclude-standard"),
+            paths = self.pathspecs[repo]
+            require(not git(root, "ls-files", "-z", "--others", "--exclude-standard", "--", *paths),
                     f"{repo} has untracked paths. Review and stage relevant files before capture")
             # No external diff, textconv or raw private content in the resulting snapshot.
-            diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--")
-            index = git(root, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--")
+            diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--", *paths)
+            index = git(root, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--", *paths)
             result[repo]["tracked_diff_sha256"] = sha256(diff).hexdigest()
             result[repo]["index_diff_sha256"] = sha256(index).hexdigest()
         return result
@@ -184,12 +209,10 @@ def validate_docs(workspace, data, all_entries):
             body = workspace.file(f"{repo}:{path}").read_text()
             for number, target in links(body):
                 try:
-                    require(not target.startswith("/"), f"absolute link {target!r}")
-                    local = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
-                    workspace.file(f"{repo}:{local}")
+                    if workspace.check_link(repo, path, target):
+                        total += 1
                 except ValueError as exc:
                     raise ValueError(f"{repo}:{path}:{number}: {exc}") from exc
-                total += 1
     return total
 
 
@@ -276,7 +299,9 @@ def configuration(data, base):
         require(isinstance(spec["docs"], list), f"invalid docs for {repo}")
         for path in spec["docs"]:
             relative(path)
-        roots[repo] = (base / checkout).resolve()
+        directory = base / checkout
+        require(not directory.is_symlink(), f"symbolic link in checkout for {repo}")
+        roots[repo] = directory.resolve()
     return roots
 
 
@@ -314,8 +339,8 @@ def main():
             overridden.add(repo)
         if args.only:
             require(args.only in roots, f"unknown repository {args.only!r}")
-            roots = {args.only: roots[args.only]}
-        workspace = Workspace(roots)
+        workspace = Workspace(roots, args.only)
+        roots = workspace.roots
         load_contract(workspace, data)
         if args.command == "route":
             require(args.task is None or args.task in data["routes"], f"unknown route {args.task!r}")

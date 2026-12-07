@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Exercise the actual local runner using project fixtures."""
 
+import json
 import subprocess
 import tempfile
 import unittest
@@ -32,6 +33,34 @@ class TestEngine(unittest.TestCase):
         second = Engine(self.path)
         self.assertEqual([run["status"] for run in second.list("runs")], ["failed", "passed"])
         self.assertIn("checked", [event["detail"].strip() for event in second.list("events")])
+
+    def test_runs_context_verification_and_records_a_failed_catalog(self):
+        (self.root / "README.md").write_text("[Develop](DEVELOPMENT.md)\n")
+        (self.root / "DEVELOPMENT.md").write_text("# Development\n")
+        catalog = self.root / "workspace.json"
+        data = {
+            "version": 1,
+            "name": "Fixture",
+            "repositories": {"project": {"checkout": ".", "entry": "DEVELOPMENT.md", "docs": []}},
+            "interfaces": [],
+            "routes": {"release": {
+                "summary": "Check release context", "inputs": ["project:DEVELOPMENT.md"],
+                "sources": ["project:README.md"], "contracts": [], "checks": ["project:README.md"],
+                "gates": [], "evidence": [],
+            }},
+        }
+        catalog.write_text(json.dumps(data))
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        self.assertEqual(self.engine.execute(self.project, "verify-context")["status"], "passed")
+        data["routes"]["release"]["sources"] = ["project:missing.md"]
+        catalog.write_text(json.dumps(data))
+        result = self.engine.execute(self.project, "verify-context")
+        self.assertEqual((result["status"], result["exit_code"]), ("failed", 1))
+        with self.assertRaisesRegex(ValueError, "unsafe"):
+            self.engine.execute(self.project, "verify-context", catalog="../workspace.json")
+        evidence = [event["detail"] for event in self.engine.list("events") if event["kind"] == "test output"]
+        self.assertIn("project:missing.md", evidence[0])
+        self.assertIn("Context valid for project", evidence[1])
 
     def test_no_conflicting_task_and_recovery(self):
         with self.engine.database() as db:

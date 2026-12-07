@@ -13,6 +13,13 @@ inventory and literal Ansible relations from Git-indexed files. Reviewed
 interfaces include their test pointers. Rendered HTML is offline. The context
 engine performs no agent or validation execution.
 
+Catalog checkout paths may identify a Git worktree root or a component
+directory inside it. A declared component owns its subtree. The parent
+component's inventory and dirty-state calculation exclude that subtree.
+Components in the same worktree share a commit identity and have separate
+index and working-tree hashes. Relative documentation links can cross the
+declared component boundaries within that worktree.
+
 The execution engine runs explicit local actions. A database constraint
 prevents two live tasks in a single imported worktree under that database.
 Results are based on process exit. Agent output is an engineering claim, so

@@ -82,15 +82,29 @@ def launch(engine):
         nonlocal busy
         if chooser.current() < 0 or busy:
             return
-        if not messagebox.askyesno("Run task", f"Run {action} in the selected worktree?"):
+        project = selected[chooser.current()]
+        catalog = None
+        if action == "verify-context":
+            base = Path(project["root"])
+            path = filedialog.askopenfilename(
+                title="Select architecture catalog", initialdir=base, initialfile="workspace.json",
+                filetypes=[("Context catalog", "*.json")],
+            )
+            if not path:
+                return
+            try:
+                catalog = Path(path).relative_to(base).as_posix()
+            except ValueError:
+                messagebox.showerror("Catalog outside project", "Select a catalog inside the imported worktree.")
+                return
+        elif not messagebox.askyesno("Run task", f"Run {action} in the selected worktree?"):
             return
-        project = selected[chooser.current()]["id"]
         busy = True
         outcome["text"] = "Running"
 
         def execute():
             try:
-                messages.put(engine.execute(project, action)["status"])
+                messages.put(engine.execute(project["id"], action, catalog=catalog)["status"])
             except (OSError, ValueError, sqlite3.Error) as exc:
                 messages.put(str(exc))
 
@@ -98,6 +112,7 @@ def launch(engine):
 
     ttk.Button(actions, text="Import worktree", command=import_project).pack(side="left", padx=(0, 8))
     ttk.Button(actions, text="Verify evidence", command=lambda: run("verify-evidence")).pack(side="left")
+    ttk.Button(actions, text="Verify architecture", command=lambda: run("verify-context")).pack(side="left", padx=8)
     ttk.Button(actions, text="Agent navigation", command=lambda: run("agent-navigation")).pack(side="left", padx=8)
     outcome = ttk.Label(surface, text="Local execution")
     outcome.pack(anchor="w")

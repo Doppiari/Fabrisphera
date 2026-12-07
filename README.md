@@ -2,9 +2,6 @@
 
 **Forge of possibilities.** Autonomous Product Engineering Platform.
 
-**Autonomous Engineering Platform**
-From imagination to implementation.
-
 Fabrisphera is a local engineering environment for importing Git worktrees,
 navigating architecture and recording actual task execution and evidence.
 Custosphera is its first integration and remains independently usable.
@@ -20,14 +17,16 @@ Agent navigation is optional and requires a separately authenticated Codex CLI.
 
 ```bash
 python3 -B -m fabrisphera gui
-python3 -B -m fabrisphera import /path/to/arch-hypervisor-lab
+python3 -B -m fabrisphera import /path/to/Custosphera
 python3 -B -m fabrisphera projects
-python3 -B -m fabrisphera run 1 verify-evidence
+python3 -B -m fabrisphera run 1 verify-context --catalog docs/engineering/context.json
 python3 -B -m fabrisphera events
 ```
 
 Select the project ID shown by `import`. In the GUI, import a Git worktree,
 select it and use **Verify evidence** for the Custosphera evidence checkout.
+Use **Verify architecture** to select a local context catalog and record
+the validator's actual result in the event stream.
 **Agent navigation** sends a fixed read-only orientation prompt through Codex.
 Review any imported checkout before approving code execution. The software
 runs the local verifier as the current user and stores execution output in a
@@ -40,8 +39,9 @@ python3 -B -m fabrisphera.context check --all-entries
 python3 -B -m unittest discover -s tests
 ```
 
-For Custosphera pass its context JSON as `--catalog` and the parent of the
-three worktrees as `--base`, before `route`, `impact` or `html`. Redirect the
+For Custosphera pass its context JSON as `--catalog` and the canonical
+worktree as `--base`, before `route`, `impact` or `html`. A catalog for
+separate worktrees uses their common parent. Redirect the
 HTML output to a file outside the source tree. Add `html --from-dir DIRECTORY`
 to enable local source links.
 

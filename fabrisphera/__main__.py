@@ -19,7 +19,8 @@ def main():
     importer.add_argument("worktree")
     runner = commands.add_parser("run")
     runner.add_argument("project", type=int)
-    runner.add_argument("action", choices=("verify-evidence", "agent-navigation"))
+    runner.add_argument("action", choices=("verify-evidence", "verify-context", "agent-navigation"))
+    runner.add_argument("--catalog", help="path inside the selected project for verify-context")
     for name in ("projects", "runs", "events", "recover", "gui"):
         commands.add_parser(name)
     args = parser.parse_args()
@@ -32,7 +33,7 @@ def main():
         if args.command == "import":
             result = {"project": engine.import_project(args.worktree)}
         elif args.command == "run":
-            result = engine.execute(args.project, args.action)
+            result = engine.execute(args.project, args.action, catalog=args.catalog)
         elif args.command == "recover":
             result = {"interrupted": engine.recover()}
         else:

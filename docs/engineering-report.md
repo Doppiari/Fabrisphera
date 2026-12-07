@@ -58,3 +58,12 @@ transferring legacy code into public history.
 - Current limitations include no provider scheduling, no arbitrary command
   execution from catalogues, no Project Builder, no remote worker control,
   and no cutover of live legacy sessions.
+
+## Custosphera consolidation
+
+The context engine now supports both separate worktrees and declared components
+of one product worktree. The Custosphera candidate passed validation for
+15 task routes and 72 mapped relationships. The CLI and the branded Tk
+desktop both ran **Verify architecture** against the actual candidate and
+displayed its exit status from the private SQLite event database.
+Eleven automated tests cover the updated engine and context.
