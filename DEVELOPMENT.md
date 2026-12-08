@@ -1,4 +1,4 @@
-# Fabrisphera by Doppiari development
+# Developing Fabrisphera
 
 This repository owns the generic local engineering engine, workspace context and client.
 Read [architecture](docs/architecture.md) and [contribution rules](CONTRIBUTING.md).
@@ -7,7 +7,7 @@ Run focused tests and `python3 -B -m unittest discover -s tests` before review.
 Keep task databases, prompts from real runs, credentials, and logs outside Git.
 Check Git and actual task evidence before carrying forward a handoff verdict.
 
-## Supervised autonomous engineering
+## Engineering practice
 
 Resolve routine engineering and validation decisions independently. Discover
 repository policies, scope and affected contracts before editing. Work in

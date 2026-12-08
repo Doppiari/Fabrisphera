@@ -7,7 +7,7 @@ ICM Architect, Copyright (c) 2026 Jake Van Clief, MIT.
 | --- | --- | --- |
 | `scripts/links.py` | `fabrisphera/references.py` | Reused inline-link lexer pattern and adapted path scanning, with stricter repository containment at the caller. |
 | `scripts/viz.py` | `fabrisphera/viewer.py` | Adapted reverse-link indexing and filters. Uses an offline DOM with typed JSON and no raw Markdown injection. |
-| `SKILL.md`, `references/core.md`, `references/system-map.md`, `assets/templates/entry.md` | `AGENTS.md`, `workspace.json`, `docs/architecture.md` | Reused the progressive-loading method, source pointers, and walk concept. |
+| `SKILL.md`, `references/core.md`, `references/system-map.md`, `assets/templates/entry.md` | `DEVELOPMENT.md`, `workspace.json`, `docs/architecture.md` | Reused the progressive-loading method, source pointers, and walk concept. |
 
 Python, SQLite, Tk and Git are system prerequisites and are not vendored.
 Codex is an optional separately installed tool. Fabrisphera uses the

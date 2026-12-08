@@ -1,6 +1,6 @@
 # Contributing
 
-Start with [AGENTS.md](AGENTS.md). Keep changes scoped, reviewable and covered
+Start with [DEVELOPMENT.md](DEVELOPMENT.md). Keep changes scoped, reviewable and covered
 by tests. Record exact commands, outputs and limits of verification. Submit
 material you have the right to contribute and disclose reused code or assets,
 the source version and applicable notices.

@@ -6,7 +6,7 @@ Fabrisphera is a local engineering environment for importing Git worktrees,
 navigating architecture and recording actual task execution and evidence.
 Custosphera is its first integration and remains independently usable.
 
-Start with [AGENTS.md](AGENTS.md) for development and [architecture](docs/architecture.md)
+Start with [DEVELOPMENT.md](DEVELOPMENT.md) for development and [architecture](docs/architecture.md)
 for the current capability and safety boundaries.
 
 ## Run locally
